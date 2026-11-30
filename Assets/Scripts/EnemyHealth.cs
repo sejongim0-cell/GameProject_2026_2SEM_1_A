@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public class EnemyHealth : MonoBehaviour
 {
@@ -10,6 +11,8 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private Vector3 dropOffest = new Vector3(0f, 0.5f, 0f);
     private bool isDead;
 
+    [SerializeField] private float deathDuration = 1f;
+
     void Start()
     {
         currentHealth = maxHealth;
@@ -18,20 +21,27 @@ public class EnemyHealth : MonoBehaviour
     public void TakeDamage(int damage)                //외부에서 피해를 전달 받는 함수
     {
 
-        if (isDead) return;
-
-        currentHealth -= damage;
-        Debug.Log(name + "남은 체력 " + currentHealth);
-
         if (currentHealth <= 0)
         {
-            Die();
+            StartCoroutine(Die());
+        }
+        else
+        {
+            EnemyAI enemyAI = GetComponent<EnemyAI>();
+            if (enemyAI != null) enemyAI.ReactToHit();
         }
     }
 
-    private void Die()               //사망시 드롭 아이템을 생성 한다.
+    private IEnumerator Die()               //사망시 드롭 아이템을 생성 한다.
     {
         isDead = true;
+
+        EnemyAI enemyAI = GetComponent<EnemyAI>();
+
+        if (enemyAI != null && enemyAI.StopforDeath())
+        {
+            yield return new WaitForSeconds(deathDuration);
+        }
 
         if (dropItemPrefabs != null)
         {
